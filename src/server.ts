@@ -78,9 +78,21 @@ app.use(
 
 const buildActivity = async () => {
   const sources = await Promise.all([
-    readPiActivity(),
+    // Bias activity display with a delay. Makes it more likely git or agent
+    // activity is reflected when these tools touch files.
+    readPiActivity().then((activity) =>
+      activity.map((entry) => ({
+        ...entry,
+        activeAt: new Date(Date.parse(entry.activeAt) - 30_000).toISOString(),
+      })),
+    ),
     readGitActivity(),
-    readFileActivity(),
+    readFileActivity().then((activity) =>
+      activity.map((entry) => ({
+        ...entry,
+        activeAt: new Date(Date.parse(entry.activeAt) - 60_000).toISOString(),
+      })),
+    ),
   ])
   console.log(`Fetching activity from ${sources.length} sources`)
   const activity = sources

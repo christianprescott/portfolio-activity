@@ -121,14 +121,14 @@ describe('Session reading', () => {
       assert.deepStrictEqual(
         activity.filter(({ source }) => source === 'pi'),
         [
-          { source: 'pi', activeAt: '2026-11-04T12:00:00.000Z' },
-          { source: 'pi', activeAt: '2026-11-03T22:32:55.483Z' },
+          { source: 'pi', activeAt: '2026-11-04T11:59:30.000Z' },
+          { source: 'pi', activeAt: '2026-11-03T22:32:25.483Z' },
         ],
       )
 
       const limited = await app.request('http://localhost/activity?count=1')
       assert.deepStrictEqual(await limited.json(), [
-        { source: 'pi', activeAt: '2026-11-04T12:00:00.000Z' },
+        { source: 'pi', activeAt: '2026-11-04T11:59:30.000Z' },
       ])
     } finally {
       process.env.PI_CODING_AGENT_SESSION_DIR = originalDir
@@ -514,7 +514,7 @@ describe('Activity API (in-process)', () => {
       assert.strictEqual(fetchCount, 10)
       assert.deepStrictEqual(activities[0], {
         source: 'pi',
-        activeAt: '2025-03-20T12:00:00.000Z',
+        activeAt: '2025-03-20T11:59:30.000Z',
         title: 'project-00',
         repoUrl: 'https://github.com/example/repository-project-00',
       })
@@ -596,12 +596,12 @@ describe('Activity API (in-process)', () => {
         { source: 'git', activeAt: '2025-01-09T00:00:00.000Z' },
         {
           source: 'pi',
-          activeAt: '2025-01-08T00:00:00.000Z',
+          activeAt: '2025-01-07T23:59:30.000Z',
           title: 'collision',
           repoUrl: 'https://github.com/example/collision',
         },
         { source: 'git', activeAt: '2025-01-07T00:00:00.000Z' },
-        { source: 'pi', activeAt: '2025-01-06T00:00:00.000Z' },
+        { source: 'pi', activeAt: '2025-01-05T23:59:30.000Z' },
       ]
       assert.deepStrictEqual(await res.json(), expected)
 
@@ -615,6 +615,87 @@ describe('Activity API (in-process)', () => {
       if (originalProjectDir === undefined)
         delete process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR
       else process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR = originalProjectDir
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('prefers Git within Pi and file bias windows, adjusting API timestamps', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'portfolio-activity-bias-'))
+    const sessionsDir = join(dir, 'sessions')
+    const projectsDir = join(dir, 'projects')
+    const gitAt = '2025-01-10T12:00:00.000Z'
+    const piWithinAt = '2025-01-10T12:00:20.000Z'
+    const piBeyondAt = '2025-01-10T12:00:40.000Z'
+    const fileWithinAt = '2025-01-10T12:00:45.000Z'
+    const fileBeyondAt = '2025-01-10T12:01:15.000Z'
+    const originalSessionDir = process.env.PI_CODING_AGENT_SESSION_DIR
+    const originalProjectDir = process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR
+
+    try {
+      const projectNames = [
+        'pi-within',
+        'pi-beyond',
+        'file-within',
+        'file-beyond',
+      ]
+      await Promise.all(
+        projectNames.map((project) =>
+          createRepo(join(projectsDir, project), gitAt),
+        ),
+      )
+      await Promise.all([
+        setFilesModificationTime(
+          join(projectsDir, 'pi-within'),
+          '2025-01-10T11:58:00.000Z',
+        ),
+        setFilesModificationTime(
+          join(projectsDir, 'pi-beyond'),
+          '2025-01-10T11:58:00.000Z',
+        ),
+        setFilesModificationTime(
+          join(projectsDir, 'file-within'),
+          fileWithinAt,
+        ),
+        setFilesModificationTime(
+          join(projectsDir, 'file-beyond'),
+          fileBeyondAt,
+        ),
+      ])
+      await Promise.all(
+        [
+          ['pi-within', piWithinAt],
+          ['pi-beyond', piBeyondAt],
+        ].map(async ([project, timestamp]) => {
+          const sessionDir = join(sessionsDir, project)
+          await mkdir(sessionDir, { recursive: true })
+          await writeFile(
+            join(sessionDir, 'session.jsonl'),
+            [
+              JSON.stringify({ type: 'session', cwd: `/workspace/${project}` }),
+              JSON.stringify({ type: 'message', timestamp }),
+            ].join('\n'),
+          )
+        }),
+      )
+      process.env.PI_CODING_AGENT_SESSION_DIR = sessionsDir
+      process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR = projectsDir
+      resetActivityCache()
+
+      const response = await app.request('http://localhost/activity')
+      assert.deepStrictEqual(await response.json(), [
+        { source: 'file', activeAt: '2025-01-10T12:00:15.000Z' },
+        { source: 'pi', activeAt: '2025-01-10T12:00:10.000Z' },
+        { source: 'git', activeAt: gitAt },
+        { source: 'git', activeAt: gitAt },
+      ])
+    } finally {
+      if (originalSessionDir === undefined)
+        delete process.env.PI_CODING_AGENT_SESSION_DIR
+      else process.env.PI_CODING_AGENT_SESSION_DIR = originalSessionDir
+      if (originalProjectDir === undefined)
+        delete process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR
+      else process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR = originalProjectDir
+      resetActivityCache()
       await rm(dir, { recursive: true, force: true })
     }
   })

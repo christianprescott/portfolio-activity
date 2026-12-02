@@ -126,7 +126,7 @@ describe('File activity', () => {
 
       const response = await app.request('http://localhost/activity')
       assert.deepStrictEqual(await response.json(), [
-        { source: 'file', activeAt: '2025-01-03T00:00:00.000Z' },
+        { source: 'file', activeAt: '2025-01-02T23:59:00.000Z' },
       ])
     } finally {
       if (originalProjectDir === undefined)
