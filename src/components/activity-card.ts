@@ -64,8 +64,8 @@ export class ActivityCard extends LitElement {
       .indicator.activeWeek {
         background-color: color-mix(
           in srgb,
-          var(--portfolio-activity-color-success) 50%,
-          var(--portfolio-activity-color, currentColor) 50%
+          var(--portfolio-activity-color-success) 40%,
+          var(--portfolio-activity-color, currentColor) 100%
         );
       }
     `,
