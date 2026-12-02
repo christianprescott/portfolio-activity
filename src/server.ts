@@ -5,6 +5,7 @@ import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi'
 import pkg from '../package.json' with { type: 'json' }
 import { readPiActivity } from './sources/pi.ts'
 import { readGitActivity } from './sources/git.ts'
+import { readFileActivity } from './sources/files.ts'
 import { verifyPublicGitHubRepository } from './sources/github.ts'
 import { swaggerUI } from '@hono/swagger-ui'
 import { serveStatic } from '@hono/node-server/serve-static'
@@ -20,7 +21,7 @@ export const Activity = z
         description:
           'Local project directory name, included only for a verified public GitHub repository.',
       }),
-      source: z.enum(['pi', 'git']),
+      source: z.enum(['pi', 'git', 'file']),
       activeAt: z.iso.datetime().openapi({
         description: 'ISO 8601 timestamp of the activity.',
       }),
@@ -76,7 +77,11 @@ app.use(
 )
 
 const buildActivity = async () => {
-  const sources = await Promise.all([readPiActivity(), readGitActivity()])
+  const sources = await Promise.all([
+    readPiActivity(),
+    readGitActivity(),
+    readFileActivity(),
+  ])
   console.log(`Fetching activity from ${sources.length} sources`)
   const activity = sources
     .flat()

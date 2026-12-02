@@ -1,4 +1,4 @@
-export type ActivitySource = 'pi' | 'git'
+export type ActivitySource = 'pi' | 'git' | 'file'
 
 // repoUrl is an unverified GitHub candidate until the API verifies it.
 export type Activity = {

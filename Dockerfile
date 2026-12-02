@@ -1,5 +1,7 @@
 FROM node:24-alpine AS base
 
+RUN apk add --no-cache findutils
+
 WORKDIR /app
 ENV HOST=0.0.0.0
 ENV PORT=3000

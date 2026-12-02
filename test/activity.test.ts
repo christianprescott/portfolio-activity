@@ -1,6 +1,14 @@
 import assert from 'node:assert'
 import fs from 'node:fs'
-import { mkdtemp, mkdir, rm, unlink, writeFile } from 'node:fs/promises'
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  rm,
+  unlink,
+  utimes,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it, before, beforeEach } from 'node:test'
@@ -41,7 +49,24 @@ const createRepo = async (repo: string, timestamp: string) => {
     timestamp: Math.floor(Date.parse(timestamp) / 1000),
     timezoneOffset: 0,
   }
-  return git.commit({ fs, dir: repo, message: 'test', author })
+  const commit = await git.commit({ fs, dir: repo, message: 'test', author })
+  const fileTime = new Date(timestamp)
+  await utimes(join(repo, 'file.txt'), fileTime, fileTime)
+  return commit
+}
+
+const setFilesModificationTime = async (
+  directory: string,
+  timestamp: string,
+): Promise<void> => {
+  const date = new Date(timestamp)
+  await Promise.all(
+    (await readdir(directory, { withFileTypes: true })).map(async (entry) => {
+      const path = join(directory, entry.name)
+      if (entry.isDirectory()) await setFilesModificationTime(path, timestamp)
+      else if (entry.isFile()) await utimes(path, date, date)
+    }),
+  )
 }
 
 const fixtures = new URL('./fixtures/sessions', import.meta.url).pathname
@@ -294,6 +319,7 @@ describe('Git activity', () => {
         await rm(parentRepo, { recursive: true, force: true })
       }
 
+      await setFilesModificationTime(dir, '2024-01-01T00:00:00Z')
       process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR = dir
       resetActivityCache()
       const res = await app.request('http://localhost/activity')
@@ -451,6 +477,7 @@ describe('Activity API (in-process)', () => {
           }),
         ].join('\n'),
       )
+      await setFilesModificationTime(projectsDir, '2025-03-01T00:00:00Z')
       process.env.PI_CODING_AGENT_SESSION_DIR = sessionsDir
       process.env.PORTFOLIO_ACTIVITY_PROJECT_DIR = projectsDir
       globalThis.fetch = async (input, init) => {
@@ -556,6 +583,7 @@ describe('Activity API (in-process)', () => {
         remote: 'origin',
         url: 'https://github.com/example/collision.git',
       })
+      await setFilesModificationTime(projectsDir, '2024-01-01T00:00:00Z')
       globalThis.fetch = async () =>
         new Response(JSON.stringify({ private: false, name: 'collision' }), {
           status: 200,

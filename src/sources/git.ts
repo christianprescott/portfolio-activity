@@ -1,17 +1,9 @@
 import fs from 'node:fs'
-import { lstat, readFile, readdir } from 'node:fs/promises'
+import { lstat, readFile } from 'node:fs/promises'
 import git from 'isomorphic-git'
 import { basename, join, resolve } from 'node:path'
 import type { Activity } from '../activity.ts'
-
-const readDir = async (directory: string) => {
-  try {
-    return await readdir(directory, { withFileTypes: true })
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
-}
+import { readDir } from '../read-dir.ts'
 
 const isNotFound = (error: unknown): boolean =>
   error instanceof git.Errors.NotFoundError

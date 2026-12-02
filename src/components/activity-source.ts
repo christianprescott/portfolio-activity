@@ -1,1 +1,1 @@
-export type ActivitySource = 'pi' | 'git'
+export type ActivitySource = 'pi' | 'git' | 'file'

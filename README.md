@@ -36,7 +36,7 @@ This project is intended to take activity data from your development host that i
 
 - Timestamps of your git commits, agent sessions, and local file modifications.
 - Activity on or presence of private projects.
-- Activity source, agent or git.
+- Activity source, which may be Pi agent, Git commit, or local file modification.
 
 Consider your configured directories carefully. They represent the bounds of the service's access. Allowed origins and CORS control browser access, but are not access control; do not expose data you intend to keep private.
 
@@ -89,7 +89,6 @@ docker compose run --rm app npm test
 
 - [ ] Profile memory usage
 - [ ] Move api routes to /api/
-- [ ] Add file modified source
 - [ ] Fix local directory name exposed for GH projects
 - [ ] Refine activity age indicator and messages
 - [ ] Refine error state
