@@ -1,4 +1,4 @@
-// Renders activity loaded from an API or static JSON document.
+// Renders activity loaded from an API.
 
 import { LitElement, css, html } from 'lit'
 import type { ActivitySource } from './activity-source.ts'
@@ -28,20 +28,14 @@ const fetchActivities = async (
   src: string,
   count: number,
 ): Promise<Activity[]> => {
-  // The ability to pass a pathname like `/example.json` into the `src` attr is an intentionally undocumented feature for demo use only.
   const sourceUrl = new URL(src, document.baseURI)
-  const usesApi = sourceUrl.pathname === '' || sourceUrl.pathname === '/'
-
-  const requestUrl = usesApi ? new URL('/activity', sourceUrl) : sourceUrl
-  if (usesApi) {
-    requestUrl.search = sourceUrl.search
-    requestUrl.searchParams.set('count', String(count))
-  }
+  const requestUrl = new URL('/activity', sourceUrl)
+  requestUrl.search = sourceUrl.search
+  requestUrl.searchParams.set('count', String(count))
 
   const response = await fetch(requestUrl)
   if (!response.ok) throw `${response.status} ${response.statusText}`
-  const activities = (await response.json()) as Activity[]
-  return activities
+  return (await response.json()) as Activity[]
 }
 
 export class PortfolioActivity extends LitElement {

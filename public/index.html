@@ -4,6 +4,47 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Portfolio Activity</title>
+    <script type="module">
+      const createDemoActivities = (now = new Date()) => {
+        const age = (min) => ({
+          activeAt: new Date(
+            now.getTime() - min * 60_000
+          ).toISOString()
+        })
+
+        return [
+          { title: 'portfolio-activity', source: 'git', repoUrl: 'https://github.com/christianprescott/portfolio-activity', ...age(19) },
+          { title: 'sample-app', source: 'pi', ...age(120) },
+          { source: 'pi', ...age(120) },
+          { title: 'design-system', source: 'file', ...age(60 * 24 * 2) },
+          { title: 'dotfiles', source: 'git', ...age(60 * 24 * 9) },
+          { source: 'pi', ...age(60 * 24 * 17) },
+        ]
+      }
+
+      const createDemoFetch = (fetcher, demoOrigin) => async (input, init) => {
+        const inputUrl = input instanceof Request ? input.url : input
+        const requestUrl = new URL(inputUrl, demoOrigin)
+        if (
+          requestUrl.origin === demoOrigin &&
+          requestUrl.pathname === '/activity'
+        ) {
+          const count = Number(requestUrl.searchParams.get('count') ?? 10)
+          const limit = Number.isFinite(count)
+            ? Math.max(0, Math.floor(count))
+            : 10
+          return Response.json(createDemoActivities().slice(0, limit))
+        }
+
+        return fetcher(input, init)
+      }
+
+      window.fetch = createDemoFetch(
+        window.fetch.bind(window),
+        window.location.origin,
+      )
+    </script>
+    <!-- The fetch wrapper must be installed before importing the component. -->
     <script type="module" src="./dist/portfolio-activity.js"></script>
     <!-- TODO: include fonts in build then remove from here -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,7 +74,7 @@
     gap: 0.5rem;
   }
 </style>
-<portfolio-activity count="6" displayName="Christian" src="./example.json"></portfolio-activity>
+<portfolio-activity count="6" displayName="Christian"></portfolio-activity>
     </textarea>
     <button id="reset" type="button">Reset</button>
     <div id="preview"></div>

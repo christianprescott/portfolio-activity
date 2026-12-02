@@ -7,7 +7,11 @@ describe('Static assets (in-process)', () => {
     const res = await app.request('http://localhost/', { method: 'GET' })
     assert.strictEqual(res.status, 200)
     assert.match(res.headers.get('content-type') ?? '', /^text\/html/)
-    assert.match(await res.text(), /<portfolio-activity[\s>]/)
+    const html = await res.text()
+    assert.match(html, /<portfolio-activity[\s>]/)
+    assert.match(html, /const createDemoActivities =/)
+    assert.match(html, /const createDemoFetch =/)
+    assert.doesNotMatch(html, /from ['"]\.\/demo\.js['"]/)
   })
 
   it('documents the activity count query parameter in OpenAPI', async () => {
@@ -63,17 +67,11 @@ describe('Static assets (in-process)', () => {
     assert.ok(!itemSchema.required.includes('repoUrl'))
   })
 
-  it('should serve the example activity JSON', async () => {
+  it('does not serve the removed example activity JSON', async () => {
     const res = await app.request('http://localhost/example.json', {
       method: 'GET',
     })
-    assert.strictEqual(res.status, 200)
-    assert.match(res.headers.get('content-type') ?? '', /^application\/json/)
-    const activities = (await res.json()) as { source: string }[]
-    assert.ok(activities.length > 0)
-    assert.ok(
-      activities.every(({ source }) => source === 'pi' || source === 'git'),
-    )
+    assert.strictEqual(res.status, 404)
   })
 
   it('should return 404 for a missing file under /dist', async () => {
