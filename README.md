@@ -30,7 +30,15 @@ Then load the custom element on your page and configure it for your host:
 </body>
 ```
 
-Activity data is **public** within the access bounds you configure. Allowed origins and CORS control browser access, but are not access control; do not expose data you intend to keep private.
+### Privacy
+
+This project is intended to take activity data from your development host that is typically private, and share it **publicly.** Anyone who can reach the service can read:
+
+- Timestamps of your git commits, agent sessions, and local file modifications.
+- Activity on or presence of private projects.
+- Activity source, agent or git.
+
+Consider your configured directories carefully. They represent the bounds of the service's access. Allowed origins and CORS control browser access, but are not access control; do not expose data you intend to keep private.
 
 ### Environment Variables
 
@@ -79,8 +87,10 @@ docker compose run --rm app npm test
 
 ## TODO
 
+- [ ] Profile memory usage
 - [ ] Move api routes to /api/
 - [ ] Add file modified source
+- [ ] Fix local directory name exposed for GH projects
 - [ ] Refine activity age indicator and messages
 - [ ] Refine error state
 - [ ] Add env vars for project detail/whitelist/blacklist
