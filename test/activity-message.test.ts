@@ -31,6 +31,10 @@ describe('activity-message', () => {
       messageText('pi', activityAt(-19 * 60_000)),
       'Ada is working agentically right now',
     )
+    assert.equal(
+      messageText('file', activityAt(-19 * 60_000)),
+      'Ada is writing code by hand right now',
+    )
   })
 
   it('uses past-tense messages and relative time at exactly 20 minutes', (t) => {
@@ -42,6 +46,10 @@ describe('activity-message', () => {
     assert.equal(
       messageText('pi', activityAt(-20 * 60_000)),
       'Ada was working agentically 20 minutes ago',
+    )
+    assert.equal(
+      messageText('file', activityAt(-20 * 60_000)),
+      'Ada was writing code by hand 20 minutes ago',
     )
   })
 

@@ -24,6 +24,10 @@ const activityMessages: Record<
     present: 'is working agentically',
     past: 'was working agentically',
   },
+  file: {
+    present: 'is writing code by hand',
+    past: 'was writing code by hand',
+  },
 }
 
 export class ActivityMessage extends LitElement {
