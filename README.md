@@ -87,10 +87,9 @@ docker compose run --rm app npm test
 
 ## TODO
 
-- [ ] Profile memory usage
 - [ ] Move api routes to /api/
 - [ ] Fix local directory name exposed for GH projects
-- [ ] Refine activity age indicator and messages
+- [ ] Profile memory usage
 - [ ] Refine error state
 - [ ] Add env vars for project detail/whitelist/blacklist
 - [ ] Add env vars for "activity after" filter

@@ -58,19 +58,34 @@ export class ActivityCard extends LitElement {
         }
       }
 
-      .indicator.active {
+      .indicator.activeDay {
         background-color: var(--portfolio-activity-color-success);
+      }
+      .indicator.activeWeek {
+        background-color: color-mix(
+          in srgb,
+          var(--portfolio-activity-color-success) 50%,
+          var(--portfolio-activity-color, currentColor) 50%
+        );
       }
     `,
   ]
 
   render() {
-    const oneHourAgo = Date.now() - 60 * 60 * 1000
-    const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000
+    const now = Date.now()
+    const oneHourAgo = now - 60 * 60 * 1000
+    const twentyFourHoursAgo = now - 24 * 60 * 60 * 1000
+    const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
     return html`<div class="grid card gap">
       <div class="flex">
-        ${this.activeAt?.getTime() > oneHourAgo ? html`<div class="indicator active absolute ping"></div>` : nothing}
-        ${this.activeAt?.getTime() > twentyFourHoursAgo ? html`<div class="indicator active"></div>` : html`<div class="indicator"></div>`}
+        ${this.activeAt?.getTime() > oneHourAgo ? html`<div class="indicator activeDay absolute ping"></div>` : nothing}
+        ${
+          this.activeAt?.getTime() > twentyFourHoursAgo
+            ? html`<div class="indicator activeDay"></div>`
+            : this.activeAt?.getTime() > sevenDaysAgo
+              ? html`<div class="indicator activeWeek"></div>`
+              : html`<div class="indicator"></div>`
+        }
       </div>
       <div class="mono bold">
         ${
